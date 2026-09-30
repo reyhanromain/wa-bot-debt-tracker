@@ -68,6 +68,14 @@ function info(message) {
 }
 
 /**
+ * Log a warning.
+ * @param {string} message
+ */
+function warn(message) {
+  writeLine('WARN', message);
+}
+
+/**
  * Log a command execution.
  * @param {object} params
  * @param {string} params.userId - WA user ID
@@ -116,6 +124,7 @@ function error(message, err) {
 
 module.exports = {
   info,
+  warn,
   command,
   botReply,
   error
