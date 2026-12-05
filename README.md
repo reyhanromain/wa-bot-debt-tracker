@@ -55,6 +55,7 @@ npm start
 | `AI_MODEL` | ❌ | `llama3.2` | Model AI |
 | `AI_API_URL` | ❌ | `http://localhost:11434/v1` | Base URL API |
 | `AI_API_KEY` | ❌ | — | API key (kosongkan untuk Ollama) |
+| `WA_PAIRING_NUMBER` | ❌ | — | Nomor WA bot sendiri (mis. `628123456789`). Diisi → tautkan pakai kode pairing yang dikirim ke Telegram (tanpa layar kedua); kosong → QR |
 | `NOTIFY_TELEGRAM_TOKEN` | ❌ | — | Token bot Telegram untuk notifikasi & kirim QR jarak jauh |
 | `NOTIFY_TELEGRAM_CHAT_ID` | ❌ | — | Chat ID Telegram penerima alert |
 
@@ -103,7 +104,9 @@ Setup:
    NOTIFY_TELEGRAM_CHAT_ID=987654321
    ```
 
-Saat keluar rumah dan QR muncul di Telegram-mu, butuh **layar kedua** (tablet, HP lain, atau laptop teman) untuk menampilkan PNG QR sambil kamu scan dari WhatsApp di HP utama (Linked Devices → Link a Device).
+Kalau `WA_PAIRING_NUMBER` diisi, yang dikirim bukan QR tapi **kode tautan 8 karakter**: di HP nomor bot buka WhatsApp → Perangkat tertaut → Tautkan perangkat → *Tautkan dengan nomor telepon saja*, lalu masukkan kode — tidak perlu layar kedua.
+
+Tanpa `WA_PAIRING_NUMBER`, saat QR muncul di Telegram-mu butuh **layar kedua** (tablet, HP lain, atau laptop teman) untuk menampilkan PNG QR sambil kamu scan dari WhatsApp di HP utama (Linked Devices → Link a Device).
 
 Notifier disable otomatis kalau dua env var tsb kosong — bot tetap jalan, alert hanya muncul di log lokal.
 

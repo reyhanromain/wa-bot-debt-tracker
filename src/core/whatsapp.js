@@ -6,7 +6,8 @@
  * client with sendMessage(jid, text, { mentions }). Users are identified by their LID (`<digits>@lid`),
  * the form the database already holds; phone-number JIDs are mapped to LIDs where WhatsApp still sends them.
  *
- * Linking: when there is no session, a QR code is printed to stdout and sent to Telegram. The connection
+ * Linking: when there is no session, a pairing code (WA_PAIRING_NUMBER set) or else a QR code is sent to
+ * Telegram and printed to stdout. The connection
  * reconnects on its own; it alerts on Telegram only when it stays down for a while.
  */
 
@@ -14,13 +15,14 @@ const fs = require('fs');
 const path = require('path');
 const pino = require('pino');
 const qrcodeTerminal = require('qrcode-terminal');
+const config = require('../config');
 const logger = require('./logger');
 const notifier = require('../utils/notifier');
 
 const AUTH_DIR = path.join(__dirname, '..', '..', 'data', 'baileys_auth');
 
-/** Waits before showing the next QR when the previous ones expired unscanned. */
-const QR_BACKOFF_MS = [0, 5, 15, 30, 60].map((m) => m * 60_000);
+/** Waits before the next pairing code / QR when the previous one expired unused. */
+const LINK_BACKOFF_MS = [0, 5, 15, 30, 60].map((m) => m * 60_000);
 const RECONNECT_MAX_MS = 60_000;
 /** A disconnection is reported on Telegram only when it lasts this long (Baileys reconnects often). */
 const DOWN_ALERT_MS = 2 * 60_000;
@@ -70,8 +72,8 @@ function createWhatsApp({ onMessage }) {
   let connected = false;
   let stopped = false;
   let reconnectDelay = 1000;
-  let qrAttempts = 0;
-  let nextQrAt = 0;
+  let linkAttempts = 0;
+  let nextLinkAt = 0;
   let downTimer = null;
   let alertedDown = false;
   let announced = false;
@@ -110,7 +112,7 @@ function createWhatsApp({ onMessage }) {
       cachedGroupMetadata: async (jid) => groups.get(jid)?.meta,
     });
     sock = s;
-    let qrShown = false;
+    let prompted = false; // a pairing code or QR was sent for this socket
     // Linked once WhatsApp has given us an identity (creds.registered is only set by pairing-code linking).
     const linked = () => Boolean(state.creds.me?.id);
 
@@ -119,21 +121,25 @@ function createWhatsApp({ onMessage }) {
     s.ev.on('connection.update', (update) => {
       if (s !== sock) return; // an old socket
       if (update.qr && !linked()) {
-        if (!qrShown && Date.now() < nextQrAt) {
-          // The last QRs expired unscanned: wait instead of filling Telegram with codes.
-          logger.info(`WhatsApp not linked; next QR in ${Math.round((nextQrAt - Date.now()) / 60_000)} min`);
+        if (!prompted && Date.now() < nextLinkAt) {
+          // The last code/QR expired unused: wait instead of filling Telegram with codes.
+          logger.info(`WhatsApp not linked; next link prompt in ${Math.round((nextLinkAt - Date.now()) / 60_000)} min`);
           sock = null;
           s.end(undefined);
-          schedule(nextQrAt - Date.now());
+          schedule(nextLinkAt - Date.now());
           return;
         }
-        showQr(update.qr, !qrShown);
-        qrShown = true;
+        if (config.whatsapp.pairingNumber) {
+          if (!prompted) sendPairingCode(s);
+        } else {
+          showQr(update.qr, !prompted);
+        }
+        prompted = true;
       }
       if (update.connection === 'open') opened();
       if (update.connection === 'close') {
         const status = update.lastDisconnect?.error?.output?.statusCode;
-        closed(status, update.lastDisconnect?.error?.message, linked(), qrShown);
+        closed(status, update.lastDisconnect?.error?.message, linked(), prompted);
       }
     });
 
@@ -151,23 +157,46 @@ function createWhatsApp({ onMessage }) {
     }
   }
 
+  /** Minutes until the next pairing code / QR may be sent; starts the backoff for this one. */
+  function startLinkBackoff() {
+    const wait = LINK_BACKOFF_MS[Math.min(linkAttempts + 1, LINK_BACKOFF_MS.length - 1)];
+    linkAttempts += 1;
+    nextLinkAt = Date.now() + wait;
+    return Math.round(wait / 60_000);
+  }
+
   function showQr(qr, toTelegram) {
     console.log('🔷 Scan QR code di bawah ini dengan WhatsApp Anda:');
     qrcodeTerminal.generate(qr, { small: true });
     logger.info('QR code displayed — waiting for scan');
     if (!toTelegram) return;
-    const wait = QR_BACKOFF_MS[Math.min(qrAttempts + 1, QR_BACKOFF_MS.length - 1)];
-    qrAttempts += 1;
-    nextQrAt = Date.now() + wait;
-    notifier.sendQR(qr, `Berlaku ±1 menit. Kalau terlewat, QR baru dikirim ±${Math.round(wait / 60_000)} menit lagi (atau ./bot.sh restart).`)
+    const waitMin = startLinkBackoff();
+    notifier.sendQR(qr, `Berlaku ±1 menit. Kalau terlewat, QR baru dikirim ±${waitMin} menit lagi (atau ./bot.sh restart).`)
       .catch(() => {});
+  }
+
+  async function sendPairingCode(s) {
+    try {
+      const raw = await s.requestPairingCode(config.whatsapp.pairingNumber);
+      const code = raw.match(/.{1,4}/g).join('-');
+      const waitMin = startLinkBackoff();
+      console.log(`🔗 Kode tautan WhatsApp: ${code}`);
+      logger.info('Pairing code sent — waiting for it to be entered');
+      await notifier.sendText([
+        `🔗 Kode tautan WA bot: \`${code}\``,
+        'Di HP nomor bot: WhatsApp → Perangkat tertaut → Tautkan perangkat → *Tautkan dengan nomor telepon saja* → masukkan kode.',
+        `Berlaku beberapa menit. Kalau terlewat, kode baru dikirim ±${waitMin} menit lagi (atau ./bot.sh restart).`,
+      ].join('\n'));
+    } catch (err) {
+      logger.error(`Requesting pairing code failed: ${err.message}`);
+    }
   }
 
   function opened() {
     connected = true;
     reconnectDelay = 1000;
-    qrAttempts = 0;
-    nextQrAt = 0;
+    linkAttempts = 0;
+    nextLinkAt = 0;
     clearTimeout(downTimer);
     downTimer = null;
     console.log('✅ Bot siap!');
@@ -177,7 +206,7 @@ function createWhatsApp({ onMessage }) {
     alertedDown = false;
   }
 
-  function closed(status, reason, wasLinked, qrShown) {
+  function closed(status, reason, wasLinked, prompted) {
     connected = false;
     sock = null;
     logger.warn(`WhatsApp closed (${status ?? '?'}): ${reason ?? ''}`);
@@ -191,16 +220,16 @@ function createWhatsApp({ onMessage }) {
       fs.rmSync(AUTH_DIR, { recursive: true, force: true });
       if (wasLinked) {
         // The linked device was removed on the phone (or WhatsApp ended the session): link again.
-        notifier.sendText('⚠️ *WA bot ter-logout* (perangkat tertaut dihapus?). QR baru menyusul di chat ini.').catch(() => {});
-        qrAttempts = 0;
-        nextQrAt = 0;
+        notifier.sendText('⚠️ *WA bot ter-logout* (perangkat tertaut dihapus?). Kode tautan/QR baru menyusul di chat ini.').catch(() => {});
+        linkAttempts = 0;
+        nextLinkAt = 0;
         schedule(1000);
         return;
       }
     }
     if (!wasLinked) {
-      // Not linked (the QRs expired): come back when the next QR is due, no down alerts.
-      schedule(qrShown ? Math.max(nextQrAt - Date.now(), 1000) : nextReconnectDelay());
+      // Not linked (the code/QR expired): come back when the next one is due, no down alerts.
+      schedule(prompted ? Math.max(nextLinkAt - Date.now(), 1000) : nextReconnectDelay());
       return;
     }
     if (!downTimer && announced) {

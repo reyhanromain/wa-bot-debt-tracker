@@ -76,6 +76,7 @@ Timestamps are ISO 8601 with `+07:00` offset (Asia/Jakarta hardcoded).
 | `AI_MODEL` | `llama3.2` | Model name passed to provider |
 | `AI_API_URL` | `http://localhost:11434/v1` | Base URL for AI API |
 | `AI_API_KEY` | — | Leave empty for Ollama |
+| `WA_PAIRING_NUMBER` | — | Bot's own number, digits with country code. Set → link with a pairing code sent to Telegram; empty → QR |
 | `NOTIFY_TELEGRAM_TOKEN` | — | Telegram bot token; required for remote QR delivery + alerts. Leave empty to disable notifier. |
 | `NOTIFY_TELEGRAM_CHAT_ID` | — | Chat ID to receive alerts (your DM with the bot) |
 

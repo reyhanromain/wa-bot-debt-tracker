@@ -8,6 +8,9 @@ const aiModel = process.env.AI_MODEL || 'llama3.2';
 const aiApiUrl = process.env.AI_API_URL || 'http://localhost:11434/v1';
 const aiApiKey = process.env.AI_API_KEY || '';
 
+// Bot's own WhatsApp number (digits, with country code). Set → link with a pairing code instead of a QR.
+const waPairingNumber = (process.env.WA_PAIRING_NUMBER || '').replace(/\D/g, '');
+
 const notifyTelegramToken = process.env.NOTIFY_TELEGRAM_TOKEN || '';
 const notifyTelegramChatId = process.env.NOTIFY_TELEGRAM_CHAT_ID || '';
 
@@ -27,6 +30,10 @@ module.exports = {
     model: aiModel,
     apiUrl: aiApiUrl,
     apiKey: aiApiKey,
+  },
+
+  whatsapp: {
+    pairingNumber: waPairingNumber,
   },
 
   // External notifier (Telegram)
