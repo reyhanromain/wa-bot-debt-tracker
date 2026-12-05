@@ -66,7 +66,7 @@ async function sendPhoto(pngBuffer, caption) {
   }
 }
 
-async function sendQR(qrString) {
+async function sendQR(qrString, note) {
   let qrcode;
   try {
     qrcode = require('qrcode');
@@ -76,19 +76,16 @@ async function sendQR(qrString) {
   }
   try {
     const png = await qrcode.toBuffer(qrString, { errorCorrectionLevel: 'M', width: 512, margin: 2 });
-    return sendPhoto(png, '📱 Scan QR ini dari WhatsApp → Linked Devices → Link a Device. Butuh layar kedua (tablet/HP lain/laptop).');
+    const caption = '📱 Scan QR ini dari WhatsApp → Linked Devices → Link a Device. Butuh layar kedua (tablet/HP lain/laptop).';
+    return sendPhoto(png, note ? `${caption}\n${note}` : caption);
   } catch (err) {
     logger.error(`[notifier] QR generation failed: ${err.message}`);
     return sendText(`⚠️ Bot perlu di-scan ulang. Generate QR gagal: ${err.message}`);
   }
 }
 
-async function alertAuthFailure(reason) {
-  return sendText(`⚠️ *WA auth failure*: ${reason || 'unknown'}\nBot akan restart & generate QR baru. QR akan menyusul di chat ini.`);
-}
-
 async function alertDisconnect(reason) {
-  return sendText(`🔌 *WA disconnected*: ${reason || 'unknown'}\nBot akan restart otomatis.`);
+  return sendText(`🔌 *WA terputus* >2 menit: ${reason || 'unknown'}\nBot terus mencoba tersambung lagi.`);
 }
 
 async function alertCrash(reason) {
@@ -99,10 +96,6 @@ async function alertReady() {
   return sendText('✅ Bot WA nyala & terhubung.');
 }
 
-async function alertStuck(consecutiveFails, state) {
-  return sendText(`🚨 *Bot stuck* — ${consecutiveFails}× cek heartbeat gagal (state: \`${state || 'null'}\`). Exit untuk dipicu systemd restart.`);
-}
-
 async function alertJobFailure(jobName, reason) {
   return sendText(`⏰ *Scheduled job gagal* — \`${jobName}\`\n${reason}`);
 }
@@ -111,10 +104,8 @@ module.exports = {
   isConfigured,
   sendText,
   sendQR,
-  alertAuthFailure,
   alertDisconnect,
   alertCrash,
   alertReady,
-  alertStuck,
   alertJobFailure,
 };

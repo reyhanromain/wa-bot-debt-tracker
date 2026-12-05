@@ -9,8 +9,8 @@ Use this skill for operational tasks in this repository, especially when the use
 
 ## Safety Rules
 
-- Do not delete `data/tracker.db`, `data/.wwebjs_auth`, or `.wwebjs_cache` unless the user explicitly asks for a reset.
-- Do not run `npm run clean` or `rm -rf data/.wwebjs_auth` as a troubleshooting shortcut.
+- Do not delete `data/tracker.db` or `data/baileys_auth` unless the user explicitly asks for a reset.
+- Do not run `npm run clean` or `rm -rf data/baileys_auth` as a troubleshooting shortcut.
 - Prefer `./bot.sh` for lifecycle operations instead of raw `node src/index.js` or ad-hoc `nohup` commands.
 - It is safe to run status/log/test commands without asking.
 - Ask before stopping/restarting the bot if the user did not request an action that clearly requires it.

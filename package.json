@@ -7,7 +7,7 @@
     "start": "node src/index.js",
     "dev": "nodemon src/index.js --ignore data/",
     "test": "node test-init.js",
-    "clean": "echo '⚠️  Hapus data/logs dan data/.wwebjs_auth (database AMAN)?' && echo 'Jalankan: rm -rf data/logs data/.wwebjs_auth'"
+    "clean": "echo '⚠️  Hapus data/logs dan data/baileys_auth (database AMAN)?' && echo 'Jalankan: rm -rf data/logs data/baileys_auth'"
   },
   "keywords": [
     "whatsapp",
@@ -19,15 +19,19 @@
   "author": "",
   "license": "ISC",
   "dependencies": {
+    "baileys": "^7.0.2",
     "better-sqlite3": "^9.4.5",
     "croner": "^9.0.0",
     "dotenv": "^17.4.2",
     "openai": "^6.37.0",
+    "pino": "^9.6.0",
     "qrcode": "^1.5.4",
-    "qrcode-terminal": "^0.12.0",
-    "whatsapp-web.js": "^1.23.0"
+    "qrcode-terminal": "^0.12.0"
   },
   "devDependencies": {
     "nodemon": "^3.1.14"
+  },
+  "engines": {
+    "node": ">=22.12"
   }
 }

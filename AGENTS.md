@@ -1,8 +1,8 @@
 # AGENTS.md
 
 ## Tech
-- **Runtime:** Node.js v18+, no build step, no TypeScript, no linter/formatter
-- **WhatsApp:** `whatsapp-web.js` + Puppeteer (auto-installs Chromium)
+- **Runtime:** Node.js v22.12+ (Baileys is ESM-only), no build step, no TypeScript, no linter/formatter
+- **WhatsApp:** Baileys (multi-device WebSocket protocol, no browser), wrapped by `src/core/whatsapp.js`
 - **DB:** `better-sqlite3` (synchronous) creates `data/tracker.db` on first run with WAL mode
 - **Scheduler:** `croner` (timezone-aware cron, Asia/Jakarta)
 - **Timezone:** `Asia/Jakarta` hardcoded; all timestamps are ISO 8601 +07:00
@@ -20,7 +20,7 @@
 | `npm run dev` | Auto-restart via nodemon (watches `src/`, ignores `data/`) | |
 | `npm test` | Unit test (uses temp `data/tracker.test.db`, disposes after) | `node test-init.js` |
 | `npm run clean` | No-op: just prints instructions to rm session/logs | |
-| `rm -rf data/logs data/.wwebjs_auth` | Actual clean (DB is safe) | |
+| `rm -rf data/logs data/baileys_auth` | Actual clean (DB is safe) | |
 
 No lint, typecheck, or format commands exist.
 
@@ -60,8 +60,7 @@ module.exports = {
 - `data/logs/YYYY-MM-DD.log` — daily log files (logger writes to both file + stdout)
 - `data/logs/bot-console.log` — detached stdout/stderr from `bot.sh`, including QR output
 - `data/bot.pid` — managed wrapper PID from `bot.sh`
-- `data/.wwebjs_auth/` — WhatsApp session (LocalAuth)
-- `.wwebjs_cache/` — Puppeteer/Chromium cache
+- `data/baileys_auth/` — WhatsApp session (Baileys multi-file auth state)
 
 ## Testing
 - `npm test` runs `test-init.js`: creates a test DB, tests CRUD, balance calc, rate limiter, parser, then deletes the test DB
@@ -77,7 +76,7 @@ module.exports = {
 - `.gitignore` excludes `package-lock.json` — do not commit it
 - No pre-commit hooks, no CI — all verification is manual via `npm test`
 - Rate limiter is in-memory only (resets on restart)
-- `npm run clean` is a no-op echo — actual cleanup requires `rm -rf data/logs data/.wwebjs_auth`
+- `npm run clean` is a no-op echo — actual cleanup requires `rm -rf data/logs data/baileys_auth`
 - QR code is printed to stdout; use `./bot.sh foreground` for manual scan or `./bot.sh tail` for detached console output
 - Bot only processes group messages (ignores DMs and its own messages)
 - Unregistered users sending commands that require registration get a rejection message (1/min, then silent)

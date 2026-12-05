@@ -8,7 +8,7 @@
 
 ## 1. Executive Summary
 
-A WhatsApp group bot for tracking debts between group members. Built with `whatsapp-web.js` and SQLite. Users can register with a display name, then record debts, make payments, and view debt status. Public commands (like `.help`) are available to everyone with rate limiting, while core commands require registration.
+A WhatsApp group bot for tracking debts between group members. Built with Baileys and SQLite. Users can register with a display name, then record debts, make payments, and view debt status. Public commands (like `.help`) are available to everyone with rate limiting, while core commands require registration.
 
 ---
 
@@ -17,12 +17,11 @@ A WhatsApp group bot for tracking debts between group members. Built with `whats
 | Component | Technology |
 |-----------|-----------|
 | Runtime | Node.js (v18+) |
-| WhatsApp API | [whatsapp-web.js](https://wwebjs.dev) (unofficial) |
-| Browser Automation | Puppeteer (via whatsapp-web.js) |
+| WhatsApp API | [Baileys](https://github.com/WhiskeySockets/Baileys) (unofficial, multi-device WebSocket protocol) |
 | Database | SQLite via `better-sqlite3` |
 | QR Code Display | `qrcode-terminal` |
 | Timezone | Asia/Jakarta (WIB) |
-| Active Session Storage | `./data/.wwebjs_auth/` |
+| Active Session Storage | `./data/baileys_auth/` |
 | Database Storage | `./data/tracker.db` |
 
 ---
@@ -220,8 +219,8 @@ A WhatsApp group bot for tracking debts between group members. Built with `whats
 
 ## 6. Session & Authentication
 
-- whatsapp-web.js handles session management via `LocalAuth`.
-- Session files stored in `./data/.wwebjs_auth/`.
+- Baileys keeps the session with `useMultiFileAuthState`.
+- Session files stored in `./data/baileys_auth/`.
 - On first run: QR code printed to terminal via `qrcode-terminal`.
 - Subsequent runs: Session restored automatically.
 
@@ -254,7 +253,7 @@ wa-bot-debt-tracker/
 │       └── parser.js           # Command & mention parsing utilities
 ├── data/
 │   ├── tracker.db              # Auto-generated SQLite DB
-│   └── .wwebjs_auth/           # WhatsApp session storage
+│   └── baileys_auth/           # WhatsApp session storage
 ```
 
 ---
@@ -263,11 +262,11 @@ wa-bot-debt-tracker/
 
 | # | Limitation | Notes |
 |---|-----------|-------|
-| 1 | **Unofficial API risk** | whatsapp-web.js uses WhatsApp Web internally. Account ban is possible, though risk is minimal for small-scale use. |
+| 1 | **Unofficial API risk** | Baileys speaks WhatsApp's multi-device protocol directly. Account ban is possible, though risk is minimal for small-scale use. |
 | 2 | **Phone must stay online** | WhatsApp Web requires the linked phone to have an active internet connection. |
 | 3 | **Bot must be group member** | Bot must be added to the group and able to read messages. Only processes group messages. |
 | 4 | **No edit capability** | WhatsApp does not support message editing. Typos require re-sending. `.batal` exists for cancelling wrong debts. |
-| 5 | **Memory usage** | Puppeteer + Chromium requires ~200-500MB RAM. |
+| 5 | **Memory usage** | No browser; Node + Baileys needs well under 200 MB RAM. |
 | 6 | **Disappearing messages** | If group enables disappearing messages, bot reads messages in real-time — unaffected. |
 | 7 | **Single number, one session** | Bot runs on one WhatsApp number. All commands appear from that number. |
 | 8 | **No undo for `.bayar` / `.lunas`** | Payments cannot be undone via command. Only `.batal` cancels debt records (not payments). |

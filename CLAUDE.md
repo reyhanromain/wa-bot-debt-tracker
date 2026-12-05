@@ -18,11 +18,13 @@ No lint, typecheck, or format commands exist.
 
 To inspect the DB: `sqlite3 data/tracker.db "SELECT ..."`.
 
-To reset session/logs (DB is safe): `rm -rf data/logs data/.wwebjs_auth`.
+To reset session/logs (DB is safe): `rm -rf data/logs data/baileys_auth`.
 
 ## Architecture
 
-**Entry point:** `src/index.js` boots core modules (`db`, `feature-loader`, `router`, `scheduler`) then listens on `message_create`.
+**Entry point:** `src/index.js` boots core modules (`db`, `feature-loader`, `router`, `scheduler`) and starts `src/core/whatsapp.js`, which feeds each incoming message to the router.
+
+**WhatsApp adapter:** `src/core/whatsapp.js` is the only module that touches Baileys (ESM, loaded with `import()`). It turns Baileys messages into the objects handlers expect (`body`, `from`, `author`, `fromMe`, `mentionedIds`, `mentions[{id, pushname}]`, `reply()`, `getChat()`) and exposes `client.sendMessage(jid, text, { mentions })` for scheduled jobs. Users are keyed by LID (`<digits>@lid`); phone-number JIDs are mapped to LIDs. `pushname` of a mentioned user is only known if that user has sent a message since the bot started.
 
 **Feature-based:** each feature lives in `src/features/<name>/` with its own manifest (`index.js`), schema (`schema.js`), and `commands/`. `src/core/feature-loader.js` auto-discovers them. Current features: `debt-tracker`, `yt-subs-reminder`.
 
@@ -36,7 +38,7 @@ To reset session/logs (DB is safe): `rm -rf data/logs data/.wwebjs_auth`.
 
 **Scheduler:** `src/core/scheduler.js` runs `schedules` declared in feature manifests via `croner` (Asia/Jakarta). Last-run tracked in `scheduled_runs`.
 
-**Resilience:** `src/index.js` listens on `disconnected`/`auth_failure`/`uncaughtException`/`unhandledRejection` and exits non-zero so systemd respawns. A heartbeat (`client.getState()` every 120s, 3 consecutive non-`CONNECTED` results = exit) catches silent hangs. `bot.sh` installs `~/.config/systemd/user/wa-bot.service` on first `start` and is the canonical process manager. `src/utils/notifier.js` sends Telegram alerts + the QR PNG when re-scan is needed (no-op if `NOTIFY_TELEGRAM_TOKEN`/`CHAT_ID` env vars aren't set).
+**Resilience:** `src/core/whatsapp.js` reconnects on its own (backoff up to 60 s) and alerts Telegram only when WhatsApp stays down >2 min; a logout (linked device removed) deletes `data/baileys_auth/` and shows a new QR. QRs go to stdout and, via `src/utils/notifier.js`, to Telegram as a PNG; unscanned QRs back off 5/15/30/60 min. `src/index.js` exits non-zero only on `uncaughtException`/`unhandledRejection` so systemd respawns. `bot.sh` installs `~/.config/systemd/user/wa-bot.service` on first `start` and is the canonical process manager. The notifier is a no-op if `NOTIFY_TELEGRAM_TOKEN`/`CHAT_ID` env vars aren't set.
 
 ## Database Schema
 
@@ -86,5 +88,6 @@ Timestamps are ISO 8601 with `+07:00` offset (Asia/Jakarta hardcoded).
 - **`msg.mentions`** auto-registers unregistered mentioned users using their WhatsApp pushname as the display name.
 - **Every code change should check if README.md needs updating** — docs drift silently.
 - **No pre-commit hooks, no CI** — verification is manual via `npm test`.
-- First run prints a QR code to terminal; subsequent runs reuse the saved session in `data/.wwebjs_auth/`.
+- First run prints a QR code to terminal (and Telegram); subsequent runs reuse the saved session in `data/baileys_auth/`.
+- Node ≥ 22.12 (Baileys is ESM-only; `src/core/whatsapp.js` loads it with dynamic `import()`).
 - **`AGENTS.md` mirrors much of this file** with deeper detail on the feature manifest contract and `bot.sh` — when changing architecture, update both.

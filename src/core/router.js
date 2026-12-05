@@ -35,14 +35,8 @@ function createRouter({ db, features, rateLimiter }) {
   }
 
   async function handleMessage(msg) {
-    if (msg.fromMe) {
-      if (msg.to && msg.to.endsWith('@g.us')) {
-        let groupName = msg.to;
-        try { const chat = await msg.getChat(); if (chat && chat.name) groupName = chat.name; } catch (_) {}
-        logger.botReply({ groupId: msg.to, groupName, text: msg.body });
-      }
-      return;
-    }
+    // Our own messages (bot replies are logged where they are sent, in core/whatsapp.js).
+    if (msg.fromMe) return;
 
     if (!isGroupMessage(msg)) return;
 

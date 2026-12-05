@@ -98,7 +98,7 @@ function extractAmount(args) {
 
 /**
  * Get the mentioned WhatsApp user ID from a message.
- * @param {object} msg - whatsapp-web.js message object
+ * @param {object} msg - bot message object (see src/core/whatsapp.js)
  * @returns {string|null} - Serialized WhatsApp user ID or null
  */
 function getMentionedId(msg) {
@@ -110,7 +110,7 @@ function getMentionedId(msg) {
 
 /**
  * Check if the message is from a group.
- * @param {object} msg - whatsapp-web.js message object
+ * @param {object} msg - bot message object (see src/core/whatsapp.js)
  * @returns {boolean}
  */
 function isGroupMessage(msg) {

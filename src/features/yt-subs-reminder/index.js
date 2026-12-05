@@ -60,9 +60,7 @@ module.exports = {
         }
 
         // Send to all groups that have this feature assigned.
-        // Deliberately client.sendMessage() and not getChatById().sendMessage():
-        // building a group Chat model hits WhatsApp Web's group-metadata path,
-        // which throws on the current WA Web build. sendMessage skips it.
+        // client.sendMessage throws when a message cannot be sent, so failures are reported below.
         const groups = db.prepare("SELECT wa_group_id FROM group_features WHERE feature_name = 'yt-subs-reminder'").all();
         if (groups.length === 0) {
           throw new Error('saldo sudah dipotong tapi tidak ada grup yang di-assign ke yt-subs-reminder');

@@ -7,7 +7,7 @@ const { getMentionedId, formatAmount, formatDate } = require('../../../shared/pa
 
 /**
  * Handle .status [@<mention>].
- * @param {object} msg - whatsapp-web.js message object
+ * @param {object} msg - bot message object (see src/core/whatsapp.js)
  * @param {string[]} args
  * @param {import('better-sqlite3').Database} db
  * @param {object} sender - User record { id, wa_user_id, display_name }

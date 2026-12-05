@@ -28,7 +28,7 @@ HELP_TEXT += `\n${PREFIX}help — Tampilkan bantuan ini`;
 
 /**
  * Handle .help command.
- * @param {object} msg - whatsapp-web.js message object
+ * @param {object} msg - bot message object (see src/core/whatsapp.js)
  */
 function handleHelp(msg) {
   msg.reply(HELP_TEXT);

@@ -17,6 +17,7 @@ const requiredFiles = [
   'src/core/router.js',
   'src/core/scheduler.js',
   'src/core/logger.js',
+  'src/core/whatsapp.js',
   'src/config.js',
   'src/shared/parser.js',
   'src/utils/ai.js',
@@ -346,6 +347,21 @@ try {
   if (!msg.replies[0].includes('.lunasin tidak menerima nominal')) throw new Error('Lunasin nominal rejection should mention nominal restriction');
 
   console.log('✅ Bayarin/Lunasin command tests passed.');
+
+  // ─── WhatsApp adapter helpers (Baileys message → bot message) ───
+  const { normalizeJid, textContent, rawSender } = require('./src/core/whatsapp');
+  if (normalizeJid('12345:7@lid') !== '12345@lid') throw new Error('normalizeJid should drop the device part');
+  if (normalizeJid('62812@s.whatsapp.net') !== '62812@s.whatsapp.net') throw new Error('normalizeJid should keep plain JIDs');
+  if (textContent({ conversation: '.status' }).text !== '.status') throw new Error('textContent should read conversation');
+  const ext = textContent({ extendedTextMessage: { text: '.utang @1 5rb', contextInfo: { mentionedJid: ['1@lid'] } } });
+  if (ext.text !== '.utang @1 5rb' || ext.contextInfo.mentionedJid[0] !== '1@lid') throw new Error('textContent should read extendedTextMessage text + mentions');
+  if (textContent({ ephemeralMessage: { message: { conversation: '.help' } } }).text !== '.help') throw new Error('textContent should unwrap ephemeral messages');
+  if (textContent({ imageMessage: { caption: '.bayar' } }).text !== '.bayar') throw new Error('textContent should read captions');
+  if (textContent({ reactionMessage: { text: '👍' } }) !== undefined) throw new Error('textContent should ignore reactions');
+  if (rawSender({ remoteJid: 'g@g.us', participant: '111@lid', participantAlt: '62812@s.whatsapp.net' }) !== '111@lid') throw new Error('rawSender should prefer the LID');
+  if (rawSender({ remoteJid: 'g@g.us', participant: '62812:3@s.whatsapp.net', participantAlt: '111:3@lid' }) !== '111@lid') throw new Error('rawSender should take the LID from participantAlt');
+  if (rawSender({ remoteJid: 'g@g.us', participant: '62812@s.whatsapp.net' }) !== '62812@s.whatsapp.net') throw new Error('rawSender should fall back to the phone-number JID');
+  console.log('✅ WhatsApp adapter helpers berfungsi dengan benar.');
 
   db.close();
   if (fs.existsSync(TEST_DB_PATH)) fs.unlinkSync(TEST_DB_PATH);

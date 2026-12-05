@@ -1,7 +1,3 @@
-const { Client, LocalAuth } = require('whatsapp-web.js');
-const qrcode = require('qrcode-terminal');
-const path = require('path');
-
 require('dotenv').config();
 
 const superAdminUserId = parseInt(process.env.SUPER_ADMIN_USER_ID, 10) || 0;
@@ -16,17 +12,6 @@ const notifyTelegramToken = process.env.NOTIFY_TELEGRAM_TOKEN || '';
 const notifyTelegramChatId = process.env.NOTIFY_TELEGRAM_CHAT_ID || '';
 
 module.exports = {
-  // WhatsApp client config
-  client: new Client({
-    authStrategy: new LocalAuth({
-      dataPath: path.join(__dirname, '..', 'data', '.wwebjs_auth')
-    }),
-    puppeteer: {
-      headless: true,
-      args: ['--no-sandbox', '--disable-setuid-sandbox']
-    }
-  }),
-
   // Bot config
   commandPrefix: '.',
   timezone: 'Asia/Jakarta',
@@ -57,10 +42,5 @@ module.exports = {
     publicCommand: { max: 1, windowMs: 60_000 },
     futurePublicCommand: { max: 2, windowMs: 60_000 },
     unregisteredRejection: { max: 1, windowMs: 60_000 }
-  },
-
-  // WhatsApp display config
-  qrCode: {
-    small: true
   }
 };

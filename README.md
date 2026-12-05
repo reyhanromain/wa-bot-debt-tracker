@@ -1,6 +1,6 @@
 # WhatsApp Personal Assistant Bot
 
-Bot WhatsApp personal assistant dengan arsitektur multi-fitur. Setiap grup hanya bisa menggunakan 1 fitur (exclusive binding). Dibangun dengan [whatsapp-web.js](https://wwebjs.dev) dan SQLite.
+Bot WhatsApp personal assistant dengan arsitektur multi-fitur. Setiap grup hanya bisa menggunakan 1 fitur (exclusive binding). Dibangun dengan [Baileys](https://github.com/WhiskeySockets/Baileys) dan SQLite.
 
 ## Fitur Tersedia
 
@@ -31,7 +31,7 @@ Bot menggunakan **feature-based architecture**:
 
 ## Prasyarat
 
-- Node.js v18+
+- Node.js v22.12+
 - npm
 - Nomor WhatsApp aktif (untuk scan QR)
 
@@ -87,11 +87,11 @@ Log penting:
 
 ### Recovery saat WA disconnect / auth expired
 
-Bot otomatis exit non-zero pada `disconnected`, `auth_failure`, `uncaughtException`, atau setelah 3× heartbeat fail (cek `client.getState()` tiap 120 detik). systemd respawn dalam 10 detik dengan backoff. Untuk auth expired, dibutuhkan re-scan QR — lihat Telegram notifier di bawah.
+Koneksi WhatsApp tersambung ulang sendiri di dalam proses (`src/core/whatsapp.js`, backoff s/d 60 detik); Telegram baru diberi tahu kalau putusnya lebih dari 2 menit. Proses hanya exit non-zero pada `uncaughtException`/`unhandledRejection`, lalu systemd respawn dalam 10 detik. Kalau perangkat tertaut dihapus dari HP (logout), sesi `data/baileys_auth/` dihapus otomatis dan QR baru dikirim — lihat Telegram notifier di bawah.
 
 ### Telegram notifier (re-scan QR jarak jauh)
 
-Saat sesi WA mati & butuh QR baru, bot mengirim QR sebagai PNG ke chat Telegram yang dikonfigurasi.
+Saat sesi WA mati & butuh QR baru, bot mengirim QR sebagai PNG ke chat Telegram yang dikonfigurasi. QR berlaku ±1 menit; kalau terlewat, QR berikutnya dikirim setelah 5, 15, 30, lalu 60 menit (supaya Telegram tidak kebanjiran). `./bot.sh restart` langsung memunculkan QR baru.
 
 Setup:
 1. Chat `@BotFather` → `/newbot` → catat token.
@@ -113,11 +113,11 @@ Job yang melempar exception **tidak** menulis `scheduled_runs` dan tidak di-log 
 
 Khusus `yt-billing`: pemotongan saldo dan pengiriman pengumuman adalah dua tahap terpisah. Kalau saldo sudah terpotong tapi pengumuman gagal terkirim, job melempar exception dengan daftar grup yang gagal — jadi jangan pakai `.billing` manual untuk "mengulang", karena guard "sudah dilakukan bulan ini" akan menolaknya dan saldo memang sudah terpotong.
 
-Pengiriman terjadwal memakai `client.sendMessage(groupId, ...)`, **bukan** `getChatById(...).sendMessage(...)`. Membangun Chat model untuk grup menyentuh jalur group-metadata WhatsApp Web yang bisa melempar `DataError` di build WA Web tertentu; `sendMessage` melewatinya.
+Pengiriman terjadwal memakai `client.sendMessage(groupId, text, { mentions })`, yang melempar error kalau pesan tidak terkirim (mis. WhatsApp sedang terputus).
 
-### Kalau bot diam di satu grup saja
+### ID user: LID
 
-Kalau bot membalas di grup lain tapi bisu di satu grup (pesan keluar mengendap di ACK 0), grup itu kemungkinan belum ter-sync ke sesi web — biasanya terjadi setelah re-scan QR pada grup yang lama tidak aktif. Kirim satu pesan di grup tersebut dari HP-mu untuk memaksa sync, lalu coba lagi.
+User disimpan dengan LID WhatsApp (`<angka>@lid`, kolom `users.wa_user_id` dan `yt_members.wa_user_id`), bukan nomor telepon. Kalau WhatsApp masih mengirim nomor telepon (`@s.whatsapp.net`) untuk pengirim atau mention, adapter memetakannya ke LID lewat mapping Baileys; kalau mapping belum ada, log berisi `No LID known for …` dan user itu terbaca sebagai belum terdaftar.
 
 ### Setup Awal
 
@@ -216,7 +216,7 @@ wa-bot-debt-tracker/
     ├── tracker.db                  # SQLite database
     ├── logs/                       # Daily app logs + bot-console.log
     ├── bot.pid                     # PID managed mode dari bot.sh
-    └── .wwebjs_auth/               # WhatsApp session
+    └── baileys_auth/               # Sesi WhatsApp (Baileys multi-file auth)
 ```
 
 ## Menambah Fitur Baru
@@ -248,9 +248,9 @@ npm test       # Unit test
 
 ## Teknologi
 
-- **whatsapp-web.js** — WhatsApp Web automation
+- **Baileys** — WhatsApp multi-device protocol (WebSocket, tanpa browser)
 - **better-sqlite3** — SQLite synchronous driver
 - **croner** — Cron scheduler (timezone-aware)
 - **openai** — AI client (OpenAI-compatible)
-- **qrcode-terminal** — QR code display
+- **qrcode / qrcode-terminal** — QR code ke Telegram (PNG) dan terminal
 - **nodemon** — Auto-restart (dev)
