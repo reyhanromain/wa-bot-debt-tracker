@@ -177,13 +177,15 @@ function createWhatsApp({ onMessage }) {
 
   async function sendPairingCode(s) {
     try {
-      const raw = await s.requestPairingCode(config.whatsapp.pairingNumber);
-      const code = raw.match(/.{1,4}/g).join('-');
+      // Sent as one monospace word without a dash: tapping it in Telegram copies it, ready to paste in WhatsApp.
+      const code = await s.requestPairingCode(config.whatsapp.pairingNumber);
       const waitMin = startLinkBackoff();
       console.log(`🔗 Kode tautan WhatsApp: ${code}`);
       logger.info('Pairing code sent — waiting for it to be entered');
       await notifier.sendText([
-        `🔗 Kode tautan WA bot: \`${code}\``,
+        '🔗 Kode tautan WA bot (ketuk untuk menyalin):',
+        `\`${code}\``,
+        '',
         'Di HP nomor bot: WhatsApp → Perangkat tertaut → Tautkan perangkat → *Tautkan dengan nomor telepon saja* → masukkan kode.',
         `Berlaku beberapa menit. Kalau terlewat, kode baru dikirim ±${waitMin} menit lagi (atau ./bot.sh restart).`,
       ].join('\n'));
